@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: app-mantenimiento
+    folder: Mantemento
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/dashboards

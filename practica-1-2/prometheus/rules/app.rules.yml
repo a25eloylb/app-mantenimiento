@@ -1,0 +1,30 @@
+groups:
+  - name: app-mantenimiento
+    interval: 15s
+    rules:
+      # --- Agregado: indicadores por contedor da aplicación ---
+      - record: app:cpu_uso:porcentaxe
+        expr: sum by (name) (rate(container_cpu_usage_seconds_total{name=~"app_.*"}[1m])) * 100
+
+      - record: app:memoria_uso:bytes
+        expr: sum by (name) (container_memory_working_set_bytes{name=~"app_.*"})
+
+      - record: app:rede_recibida:bytes_por_segundo
+        expr: sum by (name) (rate(container_network_receive_bytes_total{name=~"app_.*"}[1m]))
+
+      - record: app:rede_enviada:bytes_por_segundo
+        expr: sum by (name) (rate(container_network_transmit_bytes_total{name=~"app_.*"}[1m]))
+
+      # --- Agregado: indicadores da máquina virtual ---
+      - record: host:cpu_uso:porcentaxe
+        expr: 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[1m])))
+
+      - record: host:memoria_uso:porcentaxe
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+
+      # --- Correlación: relaciona métricas de orixes distintas ---
+      - record: app:memoria_sobre_host:porcentaxe
+        expr: 100 * app:memoria_uso:bytes / scalar(node_memory_MemTotal_bytes)
+
+      - record: app:contedores_activos:total
+        expr: count(time() - container_last_seen{name=~"app_.*"} < 60) or vector(0)
